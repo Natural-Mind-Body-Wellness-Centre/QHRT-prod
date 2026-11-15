@@ -1,15 +1,10 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { appOrigin } from '@/lib/appOrigin';
 import { rateLimit } from '@/lib/rateLimiter';
 import { apiError } from '@/lib/apiError';
 import { fetchWithoutOpaqueBearer } from '@/lib/supabaseClient';
-
-function appOrigin(request: NextRequest): string {
-  const configured = process.env.NEXT_PUBLIC_APP_ORIGIN?.trim();
-  if (configured) return configured.replace(/\/$/, '');
-  return request.nextUrl.origin;
-}
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';

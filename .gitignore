@@ -23,6 +23,8 @@
 # misc
 .DS_Store
 *.pem
+body.txt
+supabase/.temp/
 
 # debug
 npm-debug.log*

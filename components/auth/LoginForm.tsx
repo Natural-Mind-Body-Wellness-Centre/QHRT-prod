@@ -62,10 +62,22 @@ interface LoginFormProps {
   onSuccess: () => void;
 }
 
+function oauthBanner(code: string | null): string | null {
+  if (code === 'cancelled') return 'Google sign-in was cancelled.';
+  if (code === 'unavailable') return 'Google sign-in is not available yet. Use email instead.';
+  if (code === 'exists') {
+    return 'An account with this email already exists. Sign in with email and password.';
+  }
+  if (code === 'limited') return 'Too many sign-in attempts. Wait a minute and try again.';
+  if (code === 'error') return 'Google sign-in could not be completed. Try again, or use email.';
+  return null;
+}
+
 export default function LoginForm({ mode, onSuccess }: LoginFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const resetEmailSent = mode === 'login' && searchParams.get('reset') === 'sent';
+  const oauthMessage = oauthBanner(searchParams.get('oauth'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isVisible, setIsVisible] = useState(false);
@@ -77,6 +89,12 @@ export default function LoginForm({ mode, onSuccess }: LoginFormProps) {
   const [forgotMessage, setForgotMessage] = useState('');
   const [forgotError, setForgotError] = useState('');
   const [socialNotice, setSocialNotice] = useState('');
+
+  const startGoogle = () => {
+    setSocialNotice('');
+    setLoading(true);
+    window.location.assign(`/api/auth/oauth/google?from=${mode}`);
+  };
 
   const handleForgotPassword = async (e: React.SyntheticEvent) => {
     e.preventDefault();
@@ -139,6 +157,11 @@ export default function LoginForm({ mode, onSuccess }: LoginFormProps) {
         <p className="rounded-lg bg-default/30 p-3 text-sm text-muted" role="status">
           Check your email for a password reset link. If an account exists for that address, it
           should arrive within a few minutes. You can close this tab once you have opened the link.
+        </p>
+      ) : null}
+      {oauthMessage ? (
+        <p className="rounded-lg bg-default/30 p-3 text-sm text-muted" role="status">
+          {oauthMessage}
         </p>
       ) : null}
       <TextField name="email" type="email" isRequired fullWidth>
@@ -256,11 +279,16 @@ export default function LoginForm({ mode, onSuccess }: LoginFormProps) {
             fullWidth
             size="sm"
             variant="outline"
-            onPress={() =>
+            isDisabled={loading}
+            onPress={() => {
+              if (provider.id === 'google') {
+                startGoogle();
+                return;
+              }
               setSocialNotice(
                 `${provider.label} ${mode === 'login' ? 'sign-in' : 'sign-up'} is not available yet.`
-              )
-            }
+              );
+            }}
           >
             <span className="flex items-center justify-center gap-2">
               <SocialMark id={provider.id} />
