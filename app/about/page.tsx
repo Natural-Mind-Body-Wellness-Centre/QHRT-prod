@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Card, Typography } from '@heroui/react';
 import { surfaceClass } from '@/components/ui/AppCard';
+import { PackageBoard } from '@/components/billing/PackageBoard';
 import SiteFooter from '@/components/layout/SiteFooter';
 
 export const metadata: Metadata = {
@@ -32,7 +33,7 @@ export default function AboutPage() {
             <Typography type="body" color="muted">
               QHRT is a self-paced wellness and coaching platform. We help you build resilience,
               manage daily stress, and practice habits through educational workbooks and guided
-              reflections — not licensed therapy or clinical treatment.
+              reflections, not licensed therapy or clinical treatment.
             </Typography>
           </div>
         </section>
@@ -57,11 +58,14 @@ export default function AboutPage() {
               no pressure to finish on someone else&apos;s timeline.
             </Typography>
             <Typography type="body" color="muted">
-              QHRT is free to use. The work is to keep the sessions clear, the product calm, and
-              your information protected under United States privacy law, including the law of your state.
+              Foundation is included with an account. Other lessons open one at a time, or all
+              together. The work is to keep the sessions clear, the product calm, and your
+              information protected under United States privacy law, including the law of your state.
             </Typography>
           </div>
         </section>
+
+        <PackageBoard audience="guest" heading="Access" />
 
         <section className="flex flex-col gap-6">
           <Typography type="h4" weight="normal">

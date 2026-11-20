@@ -49,15 +49,18 @@ export default function NavbarLayout({ children }: NavbarLayoutProps) {
   const isUserRoute =
     (pathname?.startsWith('/home') ||
       pathname?.startsWith('/assessments') ||
+      pathname?.startsWith('/lessons') ||
       pathname?.startsWith('/diary') ||
       pathname?.startsWith('/onboarding') ||
       pathname?.startsWith('/modules') ||
       pathname?.startsWith('/breathe') ||
       pathname?.startsWith('/pause') ||
       pathname?.startsWith('/practice') ||
+      pathname?.startsWith('/profile') ||
       pathname?.startsWith('/wind-down') ||
       pathname?.startsWith('/starting-out') ||
       pathname?.startsWith('/reflection') ||
+      pathname?.startsWith('/packages') ||
       pathname?.startsWith('/settings')) ??
     false;
   const isAdminRoute =
