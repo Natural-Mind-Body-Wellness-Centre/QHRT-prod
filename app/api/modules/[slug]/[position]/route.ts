@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { requireUser } from '@/lib/adminAuth';
 import { apiError, schemaMissingResponse } from '@/lib/apiError';
+import { canOpenModule, cookiesFromRequest, lockedModuleResponse } from '@/lib/billing/access';
 import { completeGuideLesson, isPlayableLesson, loadModule } from '@/lib/modules';
 
 export async function GET(
@@ -17,6 +18,8 @@ export async function GET(
     const result = await loadModule(slug);
     if ('missing' in result) return schemaMissingResponse('Module', 'supabase/010_learning_modules.sql');
     if (!result.module) return NextResponse.json({ error: 'Module not found.' }, { status: 404 });
+    const access = await canOpenModule(userResult.user.id, slug, cookiesFromRequest(request));
+    if (!access.open) return lockedModuleResponse(slug, result.module);
     const lesson = result.module.lessons.find(
       (item) => item.position === Number(position) && isPlayableLesson(item.kind)
     );
@@ -43,6 +46,8 @@ export async function POST(
     const result = await loadModule(slug);
     if ('missing' in result) return schemaMissingResponse('Module', 'supabase/010_learning_modules.sql');
     if (!result.module) return NextResponse.json({ error: 'Module not found.' }, { status: 404 });
+    const access = await canOpenModule(userResult.user.id, slug, cookiesFromRequest(request));
+    if (!access.open) return lockedModuleResponse(slug, result.module);
     const lesson = result.module.lessons.find(
       (item) => item.position === Number(position) && isPlayableLesson(item.kind)
     );

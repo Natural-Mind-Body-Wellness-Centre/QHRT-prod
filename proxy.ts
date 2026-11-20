@@ -68,6 +68,7 @@ export async function proxy(request: NextRequest) {
   const isUserRoute =
     pathname.startsWith('/home') ||
     pathname.startsWith('/assessments') ||
+    pathname.startsWith('/lessons') ||
     pathname.startsWith('/diary') ||
     pathname.startsWith('/onboarding') ||
     pathname.startsWith('/starting-out') ||
@@ -76,7 +77,9 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/wind-down') ||
     pathname.startsWith('/pause') ||
     pathname.startsWith('/practice') ||
-    pathname.startsWith('/reflection');
+    pathname.startsWith('/profile') ||
+    pathname.startsWith('/reflection') ||
+    pathname.startsWith('/packages');
   const isSettingsRoute = pathname.startsWith('/settings');
   const isAuthRoute =
     pathname === '/login' || pathname === '/signup' || pathname === '/reset-password';

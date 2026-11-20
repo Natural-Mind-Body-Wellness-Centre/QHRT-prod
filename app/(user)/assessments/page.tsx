@@ -1,10 +1,5 @@
-import type { Metadata } from 'next';
-import AssessmentsPage from '@/components/user/AssessmentsPage';
-
-export const metadata: Metadata = {
-  title: 'Lessons',
-};
+import { redirect } from 'next/navigation';
 
 export default function Page() {
-  return <AssessmentsPage />;
+  redirect('/lessons');
 }

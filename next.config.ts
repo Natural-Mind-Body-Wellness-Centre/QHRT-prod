@@ -2,6 +2,8 @@ import path from 'path';
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Let other devices on the LAN load /_next assets during `next dev`.
+  allowedDevOrigins: ['10.0.0.99', '10.0.0.75'],
   turbopack: {
     root: path.join(__dirname),
   },
