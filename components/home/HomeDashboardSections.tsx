@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, Typography, buttonVariants } from '@heroui/react';
@@ -10,7 +10,6 @@ import Modal from '@/components/ui/Modal';
 import AppCard from '@/components/ui/AppCard';
 import SessionRow from '@/components/session/SessionRow';
 import { useLocale } from '@/context/LocaleContext';
-import { clearSessionCache } from '@/hooks/useSession';
 import { useHomeTime } from '@/hooks/useHomeTime';
 import { toDateKey } from '@/lib/dateKey';
 import type { GentlePresence } from '@/lib/gentlePresence';
@@ -378,38 +377,11 @@ export function HomeDiaryStats({ stats }: { stats: HomeDiaryStatsData }) {
   );
 }
 
-type CheckIn = HomeCheckInValue | null;
-const LEGACY_CHECK_IN_KEY_PREFIX = 'qhrt-home-check-in';
-
 function greetingKeyForHour(hour: number): 'hello' | 'morning' | 'afternoon' | 'evening' {
   if (hour < 5) return 'hello';
   if (hour < 12) return 'morning';
   if (hour < 18) return 'afternoon';
   return 'evening';
-}
-
-function checkInMessageKey(checkIn: CheckIn): 'up' | 'down' | 'prompt' {
-  if (checkIn === 'up') return 'up';
-  if (checkIn === 'down') return 'down';
-  return 'prompt';
-}
-
-function legacyCheckInKey(userId: string) {
-  return `${LEGACY_CHECK_IN_KEY_PREFIX}:${userId}`;
-}
-
-function readLegacyCheckIn(userId: string): CheckIn {
-  try {
-    const raw = localStorage.getItem(legacyCheckInKey(userId));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { value?: unknown; at?: unknown };
-    if (parsed.value !== 'up' && parsed.value !== 'down') return null;
-    if (typeof parsed.at !== 'number') return null;
-    if (toDateKey(new Date(parsed.at)) !== toDateKey(new Date())) return null;
-    return parsed.value;
-  } catch {
-    return null;
-  }
 }
 
 const WELCOME_NOTIFICATION_ID = 'welcome';
@@ -434,47 +406,24 @@ function writeSeenNotificationIds(userId: string, ids: string[]) {
   }
 }
 
-function clearLegacyCheckIn(userId: string) {
-  try {
-    localStorage.removeItem(legacyCheckInKey(userId));
-    localStorage.removeItem(LEGACY_CHECK_IN_KEY_PREFIX);
-  } catch {
-    // Ignore.
-  }
-}
-
 export function UserGreeting({
   user,
   userId,
-  showCheckIn = true,
-  onCheckInComplete,
   presence = null,
   notifications = [],
-  checkInValue = null,
-  checkInSettled = false,
   initialSeenIds = [],
 }: {
   user: NameSource;
   userId?: string;
-  showCheckIn?: boolean;
-  onCheckInComplete?: () => void;
   presence?: GentlePresence | null;
   notifications?: HomeActivityItem[];
-  checkInValue?: HomeCheckInValue | null;
-  checkInSettled?: boolean;
   initialSeenIds?: string[];
 }) {
   const { t } = useLocale();
   const name = firstNameFromUser(user);
   const greeting = t(`home.greeting.${greetingKeyForHour(new Date().getHours())}`);
-  const [checkIn, setCheckIn] = useState<CheckIn>(checkInValue);
-  const [loadingCheckIn, setLoadingCheckIn] = useState(Boolean(userId && showCheckIn && !checkInSettled));
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [seenIds, setSeenIds] = useState<string[]>(initialSeenIds);
-
-  useEffect(() => {
-    if (checkInSettled) setCheckIn(checkInValue ?? null);
-  }, [checkInSettled, checkInValue]);
 
   const notificationPrefs = notificationPrefsFromUser(user);
   const visibleNotifications = notificationPrefs.inApp && notificationPrefs.activity ? notifications : [];
@@ -491,75 +440,6 @@ export function UserGreeting({
     const next = [...new Set([...seenIds, ...notificationIds])];
     setSeenIds(next);
     writeSeenNotificationIds(userId, next);
-  };
-
-  const loadCheckIn = useCallback(async () => {
-    if (!userId) {
-      setLoadingCheckIn(false);
-      return;
-    }
-    setLoadingCheckIn(true);
-    try {
-      const response = await fetch('/api/user/home-check-in');
-      if (response.ok) {
-        const data = (await response.json()) as { value?: CheckIn };
-        if (data.value === 'up' || data.value === 'down') {
-          setCheckIn(data.value);
-          clearLegacyCheckIn(userId);
-          return;
-        }
-      }
-
-      const legacy = readLegacyCheckIn(userId);
-      if (legacy) {
-        const migrate = await fetch('/api/user/home-check-in', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ value: legacy }),
-        });
-        if (migrate.ok) {
-          const data = (await migrate.json()) as { value?: CheckIn };
-          setCheckIn(data.value === 'up' || data.value === 'down' ? data.value : legacy);
-          clearLegacyCheckIn(userId);
-          clearSessionCache();
-          return;
-        }
-        setCheckIn(legacy);
-      }
-    } catch {
-      const legacy = userId ? readLegacyCheckIn(userId) : null;
-      if (legacy) setCheckIn(legacy);
-    } finally {
-      setLoadingCheckIn(false);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    if (checkInSettled) return;
-    void loadCheckIn();
-  }, [checkInSettled, loadCheckIn]);
-
-  const pick = async (next: HomeCheckInValue) => {
-    if (!userId || checkIn) return;
-    setCheckIn(next);
-    try {
-      const response = await fetch('/api/user/home-check-in', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ value: next }),
-      });
-      if (!response.ok) {
-        setCheckIn(null);
-        return;
-      }
-      const data = (await response.json()) as { value?: CheckIn };
-      setCheckIn(data.value === 'up' || data.value === 'down' ? data.value : next);
-      clearLegacyCheckIn(userId);
-      clearSessionCache();
-      onCheckInComplete?.();
-    } catch {
-      setCheckIn(null);
-    }
   };
 
   return (
@@ -592,18 +472,6 @@ export function UserGreeting({
           ) : null}
         </div>
       </div>
-      {showCheckIn ? (
-        <div className="flex flex-wrap items-center gap-4">
-          <Typography type="body" color="muted">
-            {t(`home.checkIn.${checkInMessageKey(checkIn)}`)}
-          </Typography>
-          <CheckInButtons
-            value={checkIn}
-            loading={loadingCheckIn}
-            onPick={(next) => void pick(next)}
-          />
-        </div>
-      ) : null}
       <Modal
         isOpen={notificationsOpen}
         onClose={() => setNotificationsOpen(false)}
