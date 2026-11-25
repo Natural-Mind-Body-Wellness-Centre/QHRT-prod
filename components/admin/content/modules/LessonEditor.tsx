@@ -143,10 +143,10 @@ export function LessonEditor({ moduleId, lessonId }: { moduleId: string; lessonI
       backHref={`/content/modules/${moduleId}`}
       backLabel={moduleTitle}
       workspace={lesson.kind === 'presentation'}
-      title={isNew ? 'New module' : lesson.title || 'Edit module'}
+      title={isNew ? 'New chapter' : lesson.title || 'Edit chapter'}
       subtitle={
         lesson.kind === 'guide'
-          ? 'A practice is a short sequence of steps people follow in the module.'
+          ? 'A practice is a short sequence of steps people follow in this chapter.'
           : lesson.kind === 'assessment'
             ? 'A questionnaire opens an assessment you already built.'
             : undefined
