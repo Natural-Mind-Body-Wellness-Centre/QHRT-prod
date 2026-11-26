@@ -2,12 +2,15 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Typography, buttonVariants } from '@heroui/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
 import AppCard from '@/components/ui/AppCard';
 import CoverWash from '@/components/ui/CoverWash';
 import UserPageShell from '@/components/layout/UserPageShell';
+import AchievementBadge from '@/components/user/AchievementBadge';
+import { certificateHref } from '@/lib/certificateHref';
 import { lessonKindLabel, minutesLabel, type LearningModule, type ModuleLesson } from '@/lib/modules';
 
 const PATH_SLOTS = 4;
@@ -87,7 +90,7 @@ function LessonCard({ item, upNext }: { item: PathItem; upNext?: boolean }) {
           Up next
         </Typography>
       ) : null}
-      <AppCard.Title className="font-normal tracking-tight">{`Module ${item.position}: ${item.title}`}</AppCard.Title>
+      <AppCard.Title className="font-normal tracking-tight">{`Chapter ${item.position}: ${item.title}`}</AppCard.Title>
       {item.subtitle ? <LessonLines text={item.subtitle} /> : null}
       {item.completed ? (
         <Typography type="body-xs" color="muted">
@@ -104,6 +107,7 @@ function LessonCard({ item, upNext }: { item: PathItem; upNext?: boolean }) {
 }
 
 export default function ModuleDetailPage({ slug }: { slug: string }) {
+  const router = useRouter();
   const [module, setModule] = useState<LearningModule | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -112,6 +116,12 @@ export default function ModuleDetailPage({ slug }: { slug: string }) {
     void fetch(`/api/modules/${encodeURIComponent(slug)}`, { signal: controller.signal })
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
+        if (res.status === 403 && data.code === 'MODULE_LOCKED') {
+          router.replace(
+            typeof data.packagesPath === 'string' ? data.packagesPath : `/packages?module=${encodeURIComponent(slug)}`
+          );
+          return;
+        }
         if (!res.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Could not load this module.');
         setModule(data.module as LearningModule);
       })
@@ -120,12 +130,13 @@ export default function ModuleDetailPage({ slug }: { slug: string }) {
         setError(err instanceof Error ? err.message : 'Could not load this module.');
       });
     return () => controller.abort();
-  }, [slug]);
+  }, [router, slug]);
 
   const path = useMemo(() => (module ? pathFromModule(module) : []), [module]);
   const next = path.find((item) => item.ready && !item.completed) ?? path.find((item) => item.ready);
   const openCount = path.filter((item) => item.ready).length;
   const completedCount = path.filter((item) => item.completed).length;
+  const courseCompleted = openCount > 0 && completedCount === openCount;
   const totalMinutes = path.reduce((sum, item) => sum + (item.minutes ?? 0), 0);
 
   return (
@@ -135,7 +146,7 @@ export default function ModuleDetailPage({ slug }: { slug: string }) {
         className="flex w-fit items-center gap-1 text-sm text-muted transition-opacity hover:opacity-60"
       >
         <HugeiconsIcon icon={ArrowLeft01Icon} size={18} strokeWidth={1.5} />
-        Lessons
+        Modules
       </Link>
       {error ? <Typography type="body-sm">{error}</Typography> : null}
       {module ? (
@@ -152,7 +163,7 @@ export default function ModuleDetailPage({ slug }: { slug: string }) {
               ) : null}
               <Typography type="body-xs" color="muted">
                 {[
-                  openCount > 0 ? `${completedCount} of ${openCount} complete` : `${openCount} of ${path.length}`,
+                  openCount > 0 ? `${completedCount} of ${openCount} chapters` : `${openCount} of ${path.length} chapters`,
                   totalMinutes > 0 ? `About ${minutesLabel(totalMinutes)}` : null,
                 ]
                   .filter(Boolean)
@@ -167,7 +178,7 @@ export default function ModuleDetailPage({ slug }: { slug: string }) {
                 >
                   <div className="min-w-0">
                     <Typography type="body-sm" className="truncate">
-                      {`Module ${item.position}: ${item.title}`}
+                      {`Chapter ${item.position}: ${item.title}`}
                     </Typography>
                   </div>
                   {item.href ? (
@@ -192,14 +203,14 @@ export default function ModuleDetailPage({ slug }: { slug: string }) {
                   <Typography type="body-xs" color="muted">
                     {next
                       ? next.completed
-                        ? 'Finished · review any lesson below'
+                        ? 'Finished. Review any chapter below.'
                         : completedCount > 0
                           ? 'Pick up where you left off'
                           : 'Start here'
                       : 'This path is still being written.'}
                   </Typography>
                   <Typography type="h4" weight="normal">
-                    {next ? `Module ${next.position}: ${next.title}` : 'More soon'}
+                    {next ? `Chapter ${next.position}: ${next.title}` : 'More soon'}
                   </Typography>
                   {next?.subtitle ? <LessonLines text={next.subtitle} /> : null}
                   {openCount > 0 ? (
@@ -213,12 +224,19 @@ export default function ModuleDetailPage({ slug }: { slug: string }) {
                         />
                       </div>
                       <Typography type="body-xs" color="muted">
-                        {`${completedCount} of ${openCount} complete`}
+                        {`${completedCount} of ${openCount} chapters`}
                       </Typography>
                     </div>
                   ) : null}
                 </div>
-                {next?.href ? (
+                {courseCompleted && module ? (
+                  <AchievementBadge
+                    title={module.title}
+                    href={module.certificateKey ? certificateHref(module.certificateKey) : undefined}
+                    badge={module.badge}
+                    compact
+                  />
+                ) : next?.href ? (
                   <Link
                     href={next.href}
                     className={`${buttonVariants({ size: 'sm', variant: 'primary' })} w-fit shrink-0`}
