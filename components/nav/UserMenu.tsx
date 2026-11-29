@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { Dropdown, Typography } from '@heroui/react';
@@ -14,6 +14,7 @@ import {
   PaintBoardIcon,
   Settings01Icon,
   TranslateIcon,
+  Wallet01Icon,
 } from '@hugeicons/core-free-icons';
 import type { IconSvgElement } from '@hugeicons/react';
 import { useLocale } from '@/context/LocaleContext';
@@ -55,16 +56,16 @@ export default function UserMenu({ user, onSettings, onLogout }: UserMenuProps) 
   const router = useRouter();
   const { t, locale } = useLocale();
   const { theme } = useTheme();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false
+  );
   const name = fullNameFromUser(user, 'Account');
   const email = user?.email?.trim() ?? '';
   const shortName = firstNameFromUser(user, name);
   const languageName = LOCALE_OPTIONS.find((item) => item.id === locale)?.name ?? 'English';
   const themeKey = theme === 'light' || theme === 'dark' || theme === 'system' ? theme : 'system';
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   return (
     <Dropdown>
@@ -94,12 +95,13 @@ export default function UserMenu({ user, onSettings, onLogout }: UserMenuProps) 
         <Dropdown.Menu
           aria-label="Account"
           onAction={(key) => {
-            if (key === 'account') router.push('/settings?tab=profile');
+            if (key === 'account') router.push('/profile');
             if (key === 'logout') onLogout();
             if (key === 'data') router.push('/settings?tab=data');
             if (key === 'appearance') router.push('/settings?tab=appearance');
             if (key === 'language') router.push('/settings?tab=appearance');
             if (key === 'notifications') router.push('/settings?tab=notifications');
+            if (key === 'pricing') router.push('/packages');
             if (key === 'settings') onSettings();
             if (key === 'help') router.push('/settings?tab=help');
           }}
@@ -129,6 +131,9 @@ export default function UserMenu({ user, onSettings, onLogout }: UserMenuProps) 
             </Dropdown.Item>
           </Dropdown.Section>
           <Dropdown.Section className="mt-1 border-t border-border pt-1">
+            <Dropdown.Item id="pricing" textValue={t('nav.pricing')}>
+              <MenuRow icon={Wallet01Icon} label={t('nav.pricing')} />
+            </Dropdown.Item>
             <Dropdown.Item id="settings" textValue={t('settings.title')}>
               <MenuRow icon={Settings01Icon} label={t('settings.title')} />
             </Dropdown.Item>

@@ -1,10 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Table } from '@heroui/react';
+import AchievementBadge from '@/components/user/AchievementBadge';
 import type { LearningModule, ModuleLesson } from '@/lib/modules';
+import { BADGE_PRESETS, BADGE_PRESET_LABELS, type BadgePreset, type ModuleBadge } from '@/lib/moduleBadges';
+import { resizeBadgeFile } from '@/lib/resizeBadge';
 import { lessonKindLabel, looksLikePresentation } from '@/lib/modules';
 import { slugify } from '@/lib/modules';
 import { BuilderShell } from '../BuilderShell';
@@ -28,6 +31,9 @@ export function ModuleEditor({ moduleId }: { moduleId: string }) {
   const [slugTouched, setSlugTouched] = useState(!isNew);
   const [description, setDescription] = useState('');
   const [isActive, setIsActive] = useState(true);
+  const [badge, setBadge] = useState<ModuleBadge>({ preset: 'star', imageUrl: null, updatedAt: null });
+  const [badgeBusy, setBadgeBusy] = useState(false);
+  const badgeFileRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -47,6 +53,7 @@ export function ModuleEditor({ moduleId }: { moduleId: string }) {
     setSlug(found.slug);
     setDescription(found.description ?? '');
     setIsActive(found.isActive);
+    setBadge(found.badge ?? { preset: 'star', imageUrl: null, updatedAt: null });
     setLoading(false);
   }, [isNew, moduleId, router]);
 
@@ -70,15 +77,58 @@ export function ModuleEditor({ moduleId }: { moduleId: string }) {
     const json = await res.json().catch(() => ({}));
     setSaving(false);
     if (!res.ok) {
-      setToast({ message: json.error ?? 'Could not save lesson', type: 'error' });
+      setToast({ message: json.error ?? 'Could not save module', type: 'error' });
       return;
     }
     if (isNew && json.module?.id) {
       router.replace(`/content/modules/${json.module.id}`);
       return;
     }
-    setToast({ message: 'Lesson saved', type: 'success' });
+    setToast({ message: 'Module saved', type: 'success' });
     await load();
+  };
+
+  const applyBadgeResponse = async (res: Response) => {
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json.badge) {
+      setToast({ message: json.error ?? 'Could not update the badge', type: 'error' });
+      return;
+    }
+    setBadge(json.badge as ModuleBadge);
+  };
+
+  const saveBadgePreset = async (preset: BadgePreset) => {
+    setBadgeBusy(true);
+    const res = await fetch(`/api/admin/modules/${moduleId}/badge`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ preset }),
+    });
+    setBadgeBusy(false);
+    await applyBadgeResponse(res);
+  };
+
+  const uploadBadge = async (file: File) => {
+    setBadgeBusy(true);
+    try {
+      const blob = await resizeBadgeFile(file);
+      const form = new FormData();
+      form.set('file', new File([blob], 'badge', { type: blob.type || 'image/png' }));
+      const res = await fetch(`/api/admin/modules/${moduleId}/badge`, { method: 'POST', body: form });
+      await applyBadgeResponse(res);
+    } catch (err) {
+      setToast({ message: err instanceof Error ? err.message : 'Could not upload the badge', type: 'error' });
+    } finally {
+      setBadgeBusy(false);
+      if (badgeFileRef.current) badgeFileRef.current.value = '';
+    }
+  };
+
+  const removeBadgeImage = async () => {
+    setBadgeBusy(true);
+    const res = await fetch(`/api/admin/modules/${moduleId}/badge`, { method: 'DELETE' });
+    setBadgeBusy(false);
+    await applyBadgeResponse(res);
   };
 
   const moveLesson = async (item: ModuleLesson, direction: 'up' | 'down') => {
@@ -87,7 +137,7 @@ export function ModuleEditor({ moduleId }: { moduleId: string }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: item.id, direction }),
     });
-    if (!res.ok) setToast({ message: 'Could not reorder module', type: 'error' });
+    if (!res.ok) setToast({ message: 'Could not reorder chapter', type: 'error' });
     await load();
   };
 
@@ -97,20 +147,20 @@ export function ModuleEditor({ moduleId }: { moduleId: string }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: item.id }),
     });
-    if (!res.ok) setToast({ message: 'Could not delete module', type: 'error' });
-    else setToast({ message: 'Module deleted', type: 'success' });
+    if (!res.ok) setToast({ message: 'Could not delete chapter', type: 'error' });
+    else setToast({ message: 'Chapter deleted', type: 'success' });
     await load();
   };
 
   return (
     <BuilderShell
       backHref="/content?tab=modules"
-      backLabel="Lessons"
-      title={isNew ? 'New lesson' : title || 'Edit lesson'}
+      backLabel="Modules"
+      title={isNew ? 'New module' : title || 'Edit module'}
       subtitle={
         isNew
-          ? 'Name the lesson first. After it is created you can add a practice, a questionnaire, or a presentation.'
-          : 'Save the lesson, then add a practice, a questionnaire, or a presentation.'
+          ? 'Name the module first. After it is created you can add chapters.'
+          : 'Save the module, then add chapters. A chapter is a practice, a questionnaire, or a presentation.'
       }
       actions={
         loading ? null : (
@@ -121,11 +171,11 @@ export function ModuleEditor({ moduleId }: { moduleId: string }) {
               disabled={saving || !title.trim()}
               onClick={() => void saveModule()}
             >
-              {isNew ? 'Create lesson' : 'Save lesson'}
+              {isNew ? 'Create module' : 'Save module'}
             </button>
             {!isNew ? (
               <button type="button" className={secondaryButtonClass} onClick={() => setConfirmDelete(true)}>
-                Delete lesson
+                Delete module
               </button>
             ) : null}
           </div>
@@ -171,12 +221,69 @@ export function ModuleEditor({ moduleId }: { moduleId: string }) {
             </label>
           </section>
 
+          {!isNew ? (
+            <section className="flex flex-col gap-4 rounded-xl border border-border p-5 sm:flex-row sm:items-center">
+              <AchievementBadge title={title || 'Course'} badge={badge} compact />
+              <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <div>
+                  <h3 className="text-sm font-medium">Achievement badge</h3>
+                  <p className="text-xs text-muted">
+                    Earned when every chapter in this module is complete. A custom image replaces the icon.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {BADGE_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      className={badge.preset === preset ? primaryButtonClass : secondaryButtonClass}
+                      disabled={badgeBusy}
+                      onClick={() => void saveBadgePreset(preset)}
+                    >
+                      {BADGE_PRESET_LABELS[preset]}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    ref={badgeFileRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) void uploadBadge(file);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className={secondaryButtonClass}
+                    disabled={badgeBusy}
+                    onClick={() => badgeFileRef.current?.click()}
+                  >
+                    Upload badge
+                  </button>
+                  {badge.imageUrl ? (
+                    <button
+                      type="button"
+                      className={secondaryButtonClass}
+                      disabled={badgeBusy}
+                      onClick={() => void removeBadgeImage()}
+                    >
+                      Remove custom badge
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            </section>
+          ) : null}
+
           {!isNew && module ? (
             <section className="flex flex-col gap-4 rounded-xl border border-border p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-medium">Modules</h3>
-                  <p className="text-xs text-muted">A practice, a questionnaire, or a presentation. Opened in order.</p>
+                  <h3 className="text-sm font-medium">Chapters</h3>
+                  <p className="text-xs text-muted">Lessons inside this module, opened in order.</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Link
@@ -200,13 +307,13 @@ export function ModuleEditor({ moduleId }: { moduleId: string }) {
                 </div>
               </div>
               {module.lessons.length === 0 ? (
-                <p className="text-sm text-muted">No modules yet. Choose a type above.</p>
+                <p className="text-sm text-muted">No chapters yet. Choose a type above.</p>
               ) : (
                 <Table>
                   <Table.ScrollContainer>
-                    <Table.Content aria-label="Modules">
+                    <Table.Content aria-label="Chapters">
                       <Table.Header>
-                        <Table.Column isRowHeader>Module</Table.Column>
+                        <Table.Column isRowHeader>Chapter</Table.Column>
                         <Table.Column>Type</Table.Column>
                         <Table.Column>Actions</Table.Column>
                       </Table.Header>
@@ -281,12 +388,12 @@ export function ModuleEditor({ moduleId }: { moduleId: string }) {
             body: JSON.stringify({ id: moduleId }),
           }).then(async (res) => {
             setConfirmDelete(false);
-            if (!res.ok) setToast({ message: 'Could not delete lesson', type: 'error' });
+            if (!res.ok) setToast({ message: 'Could not delete module', type: 'error' });
             else router.push('/content?tab=modules');
           });
         }}
-        title="Delete lesson"
-        message="This removes the lesson and the modules inside it. Assessments themselves stay in the assessment list."
+        title="Delete module"
+        message="This removes the module and its chapters. Assessments themselves stay in the assessment list."
         confirmLabel="Delete"
       />
       {toast ? <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} /> : null}

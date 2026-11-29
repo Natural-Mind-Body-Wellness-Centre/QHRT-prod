@@ -226,7 +226,15 @@ export default function ReflectionExperience({ sessionId }: { sessionId: string 
     const controller = new AbortController();
     void fetch(`/api/modules/${encodeURIComponent(lessonSlug)}`, { signal: controller.signal })
       .then(async (response) => {
-        const body = (await response.json().catch(() => ({}))) as { module?: { lessons?: { steps?: GuideStep[] }[] } };
+        const body = (await response.json().catch(() => ({}))) as {
+          code?: string;
+          packagesPath?: string;
+          module?: { lessons?: { steps?: GuideStep[] }[] };
+        };
+        if (response.status === 403 && body.code === 'MODULE_LOCKED') {
+          window.location.replace(body.packagesPath ?? `/packages?module=${encodeURIComponent(lessonSlug)}`);
+          return;
+        }
         const lesson = body.module?.lessons?.find((item) => isReflectionLesson(item.steps ?? []));
         if (!controller.signal.aborted) setScript(lesson?.steps ?? []);
       })

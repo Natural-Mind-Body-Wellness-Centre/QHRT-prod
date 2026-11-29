@@ -125,10 +125,6 @@ function HomeShortcuts() {
   );
 }
 
-function checkInFromDashboard(data: HomeDashboardData | null | undefined): HomeCheckInValue | null {
-  return data?.checkIn === 'up' || data?.checkIn === 'down' ? data.checkIn : null;
-}
-
 export default function HomePage({
   userId,
   user,
@@ -153,9 +149,6 @@ export default function HomePage({
   const { pins, syncPins, togglePin } = usePinnedPractices(initialDashboard?.pins ?? []);
   const [checkInWeek, setCheckInWeek] = useState<CheckInWeekDay[]>(() => initialDashboard?.checkInWeek ?? []);
   const [modules, setModules] = useState<LearningModule[]>(() => initialDashboard?.modules ?? []);
-  const [checkInValue, setCheckInValue] = useState<HomeCheckInValue | null>(() =>
-    checkInFromDashboard(initialDashboard)
-  );
   const [seenIds] = useState<string[]>(() => readSeenNotificationIds(userId));
   const skipInitialFetch = useRef(initialDashboard != null);
   const showCheckIn = homeCheckInFromUser(user);
@@ -176,7 +169,6 @@ export default function HomePage({
       if (data.pins) syncPins(data.pins);
       if (Array.isArray(data.checkInWeek)) setCheckInWeek(data.checkInWeek);
       if (Array.isArray(data.modules)) setModules(data.modules);
-      setCheckInValue(checkInFromDashboard(data));
     } catch (err) {
       console.error('[HomePage] Failed to fetch next step:', err);
     } finally {
@@ -220,12 +212,8 @@ export default function HomePage({
       <UserGreeting
         user={user}
         userId={userId}
-        showCheckIn={showCheckIn}
-        onCheckInComplete={() => void fetchNext()}
         presence={gentlePresence}
         notifications={activity}
-        checkInValue={checkInValue}
-        checkInSettled
         initialSeenIds={seenIds}
       />
 

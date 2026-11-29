@@ -1,36 +1,51 @@
 const FRAME = 'block size-full text-foreground';
 
-export function SproutAid({ className }: { className?: string }) {
+const FLOWER_RADIUS = 28;
+const FLOWER_CENTER = 120;
+const FLOWER_STEP = 0.8660254;
+
+/** Nineteen overlapping circles: the flower of life. */
+const FLOWER_OF_LIFE = [
+  [0, 0],
+  [1, 0],
+  [0.5, FLOWER_STEP],
+  [-0.5, FLOWER_STEP],
+  [-1, 0],
+  [-0.5, -FLOWER_STEP],
+  [0.5, -FLOWER_STEP],
+  [2, 0],
+  [1.5, FLOWER_STEP],
+  [1, FLOWER_STEP * 2],
+  [0, FLOWER_STEP * 2],
+  [-1, FLOWER_STEP * 2],
+  [-1.5, FLOWER_STEP],
+  [-2, 0],
+  [-1.5, -FLOWER_STEP],
+  [-1, -FLOWER_STEP * 2],
+  [0, -FLOWER_STEP * 2],
+  [1, -FLOWER_STEP * 2],
+  [1.5, -FLOWER_STEP],
+] as const;
+
+function flowerDrawDelay(index: number) {
+  if (index === 0) return 0;
+  if (index < 7) return 0.22 + (index - 1) * 0.08;
+  return 0.78 + (index - 7) * 0.07;
+}
+
+export function FlowerOfLifeAid({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 240 220" className={`${FRAME} ${className ?? ''}`} aria-hidden>
-      <path
-        d="M18 188c36-14 62 10 102 0 40-10 68-16 104 4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <path
-        d="M120 188c2-36 0-78 0-118"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <path
-        d="M120 122c-40-8-68 4-74 38 44 4 58-14 74-38z"
-        fill="var(--aid-mint)"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M120 108c38-22 70-16 76 18-42 10-56-2-76-18z"
-        fill="var(--aid-mint)"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinejoin="round"
-      />
+    <svg viewBox="0 0 240 240" className={`${FRAME} flower-of-life ${className ?? ''}`} aria-hidden>
+      {FLOWER_OF_LIFE.map(([x, y], index) => (
+        <circle
+          key={`${x}-${y}`}
+          className="flower-of-life__ring"
+          style={{ animationDelay: `${flowerDrawDelay(index)}s` }}
+          cx={FLOWER_CENTER + x * FLOWER_RADIUS}
+          cy={FLOWER_CENTER + y * FLOWER_RADIUS}
+          r={FLOWER_RADIUS}
+        />
+      ))}
     </svg>
   );
 }

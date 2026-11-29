@@ -1,5 +1,7 @@
 import { supabaseServer } from '@/lib/supabaseClient';
 import { missingRelation } from '@/lib/apiError';
+import { loadAchievementBadgeRows } from '@/lib/moduleBadgeStore';
+import { badgeForModule, type ModuleBadge } from '@/lib/moduleBadges';
 import { parseSlideBlocks, type SlideBlock } from '@/lib/slides';
 
 export type LessonKind = 'guide' | 'assessment' | 'presentation';
@@ -45,6 +47,9 @@ export interface LearningModule {
   displayOrder: number;
   isActive: boolean;
   lessons: ModuleLesson[];
+  badge: ModuleBadge;
+  access?: 'open' | 'locked';
+  certificateKey?: string | null;
 }
 
 interface LessonRow {
@@ -247,7 +252,22 @@ function moduleFromRow(row: ModuleRow, includeInactive: boolean): LearningModule
     displayOrder: row.display_order,
     isActive: row.is_active,
     lessons,
+    badge: badgeForModule(row.slug, null),
   };
+}
+
+async function withAchievementBadges(modules: LearningModule[]): Promise<LearningModule[]> {
+  try {
+    const rows = await loadAchievementBadgeRows(modules.map((module) => module.id));
+    if ('missing' in rows) return modules;
+    return modules.map((module) => ({
+      ...module,
+      badge: badgeForModule(module.slug, rows.get(module.id)),
+    }));
+  } catch (err) {
+    console.error('[modules] achievement badges', err);
+    return modules;
+  }
 }
 
 const MODULE_SELECT =
@@ -270,7 +290,7 @@ export async function loadModules(options: { includeInactive?: boolean } = {}): 
   const modules = ((data ?? []) as ModuleRow[])
     .filter((row) => includeInactive || row.is_active)
     .map((row) => moduleFromRow(row, includeInactive));
-  return { modules };
+  return { modules: await withAchievementBadges(modules) };
 }
 
 export async function loadModule(slug: string, options: { includeInactive?: boolean } = {}): Promise<
@@ -289,7 +309,8 @@ export async function loadModule(slug: string, options: { includeInactive?: bool
   if (!data) return { module: null };
   const row = data as ModuleRow;
   if (!options.includeInactive && !row.is_active) return { module: null };
-  return { module: moduleFromRow(row, options.includeInactive === true) };
+  const [module] = await withAchievementBadges([moduleFromRow(row, options.includeInactive === true)]);
+  return { module: module ?? null };
 }
 
 export async function withUserCompletions(
