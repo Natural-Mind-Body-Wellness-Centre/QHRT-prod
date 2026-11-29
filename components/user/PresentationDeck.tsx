@@ -288,7 +288,7 @@ export default function PresentationDeck({ payload }: { payload: DeckPayload }) 
       wide
       immersive={full}
       showTheme={false}
-      progressLabel={`${payload.module.title} · Chapter ${payload.lesson.position}`}
+      progressLabel={`${payload.module.title} · Module ${payload.lesson.position}`}
       progress={progress}
       leadingActions={
         index === 0 ? (

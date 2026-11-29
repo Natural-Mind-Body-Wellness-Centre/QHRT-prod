@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { allowedAppOrigins } from '@/lib/appOrigin';
 
 /**
  * CSRF protection for mutating (state-changing) requests.
@@ -29,9 +28,11 @@ export function checkCsrfOrigin(request: NextRequest): null | NextResponse {
     return null;
   }
 
+  const appOrigin = process.env.NEXT_PUBLIC_APP_ORIGIN ?? new URL(request.url).origin;
+
   try {
-    const providedOrigin = new URL(provided).origin;
-    if (!allowedAppOrigins(request).has(providedOrigin)) {
+    const providedUrl = new URL(provided);
+    if (providedUrl.origin !== new URL(appOrigin).origin) {
       return NextResponse.json({ error: 'Cross-origin request rejected' }, { status: 403 });
     }
   } catch {

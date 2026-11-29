@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: '%s | QHRT',
   },
   description:
-    'QHRT is a self-paced, self-directed educational wellness program designed to help you learn more about yourself and explore new ways of approaching everyday life.',
+    'Self-guided wellness and resilience coaching — educational workbooks for stress, habits, and mindset. Not therapy or medical care.',
 };
 
 const adminLinks: NavItem[] = [

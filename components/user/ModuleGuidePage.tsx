@@ -30,12 +30,6 @@ export default function ModuleGuidePage({ slug, position }: { slug: string; posi
     void fetch(`/api/modules/${encodeURIComponent(slug)}/${position}`, { signal: controller.signal })
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
-        if (res.status === 403 && data.code === 'MODULE_LOCKED') {
-          router.replace(
-            typeof data.packagesPath === 'string' ? data.packagesPath : `/packages?module=${encodeURIComponent(slug)}`
-          );
-          return;
-        }
         if (!res.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Could not open this lesson.');
         setPayload(data as GuidePayload);
       })
@@ -108,7 +102,7 @@ export default function ModuleGuidePage({ slug, position }: { slug: string; posi
 
   return (
     <FocusSessionLayout
-      progressLabel={`${payload.module.title} · Chapter ${payload.lesson.position}`}
+      progressLabel={`${payload.module.title} · Module ${payload.lesson.position}`}
       progress={progress}
       leadingActions={
         index === 0 ? (

@@ -24,6 +24,8 @@ import {
   type HomeCheckInValue,
 } from '@/lib/homeCheckIn';
 import { DIARY_MOODS, type DiaryCompletion, type DiaryEntry, type DiaryMood } from '@/lib/types/diary';
+import { clearSessionCache } from '@/hooks/useSession';
+
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const KIND_LABEL: Record<DiaryCompletion['kind'], string> = {
@@ -84,6 +86,7 @@ export default function DiaryPage() {
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [checkIns, setCheckIns] = useState<HomeCheckInDay[]>([]);
+  const [checkInSaving, setCheckInSaving] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
@@ -151,6 +154,29 @@ export default function DiaryPage() {
   );
 
   const selectedCheckIn = checkInByDate.get(selectedDate) ?? null;
+
+  const handleCheckIn = async (value: HomeCheckInValue) => {
+    if (selectedDate !== todayKey || selectedCheckIn) return;
+    setCheckInSaving(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/user/home-check-in', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(typeof data.error === 'string' ? data.error : 'Could not save check-in.');
+      }
+      clearSessionCache();
+      await fetchData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save check-in.');
+    } finally {
+      setCheckInSaving(false);
+    }
+  };
 
   const dayCompletions = useMemo(
     () =>
@@ -404,7 +430,6 @@ export default function DiaryPage() {
             ) : null}
           </div>
 
-          {selectedDate === todayKey && !selectedCheckIn ? null : (
           <DayBlock label="Check-in">
             {selectedDate > todayKey ? (
               <Typography type="body-sm" color="muted">
@@ -417,13 +442,23 @@ export default function DiaryPage() {
                   {selectedCheckIn === 'up' ? 'Doing okay' : 'A harder day'}
                 </Typography>
               </div>
+            ) : selectedDate === todayKey ? (
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <Typography type="body-sm" color="muted">
+                  How is today feeling?
+                </Typography>
+                <CheckInButtons
+                  value={null}
+                  loading={checkInSaving}
+                  onPick={(value) => void handleCheckIn(value)}
+                />
+              </div>
             ) : (
               <Typography type="body-sm" color="muted">
                 No check-in recorded this day.
               </Typography>
             )}
           </DayBlock>
-          )}
 
           <DayBlock label="Completed">
             {dayCompletions.length === 0 ? (

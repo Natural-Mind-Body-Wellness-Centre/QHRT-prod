@@ -8,8 +8,6 @@ export const hi: MessageTree = {
     diary: 'डायरी',
     assessments: 'पाठ',
     about: 'हमारे बारे में',
-    access: 'पहुंच',
-    pricing: 'मूल्य',
     faq: 'सामान्य प्रश्न',
     testimonials: 'प्रशंसापत्र',
     privacy: 'गोपनीयता',

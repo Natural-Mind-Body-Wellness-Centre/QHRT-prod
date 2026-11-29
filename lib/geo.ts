@@ -45,9 +45,7 @@ export function isGeoExemptPath(pathname: string): boolean {
     pathname === UNAVAILABLE_PATH ||
     pathname === `${UNAVAILABLE_PATH}/` ||
     pathname === GEO_ACCESS_API ||
-    pathname.startsWith(`${GEO_ACCESS_API}/`) ||
-    pathname === '/api/billing/webhook' ||
-    pathname.startsWith('/api/billing/webhook/')
+    pathname.startsWith(`${GEO_ACCESS_API}/`)
   );
 }
 

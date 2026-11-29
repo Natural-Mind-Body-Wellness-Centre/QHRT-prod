@@ -11,8 +11,7 @@ export function useUserNavLinks(): NavItem[] {
       { name: t('nav.home'), path: '/home' },
       { name: t('nav.practice'), path: '/practice' },
       { name: t('nav.diary'), path: '/diary' },
-      { name: t('nav.assessments'), path: '/lessons' },
-      { name: 'Profile', path: '/profile' },
+      { name: t('nav.assessments'), path: '/assessments' },
     ],
     [t]
   );
@@ -23,7 +22,6 @@ export function usePublicNavLinks(): NavItem[] {
   return useMemo(
     () => [
       { name: t('nav.about'), path: '/about' },
-      { name: t('nav.pricing'), path: '/pricing' },
       { name: t('nav.faq'), path: '/faq' },
       { name: t('nav.testimonials'), path: '/testimonials' },
       { name: t('nav.privacy'), path: '/privacy' },

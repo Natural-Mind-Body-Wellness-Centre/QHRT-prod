@@ -8,8 +8,6 @@ export const tl: MessageTree = {
     diary: 'Talaarawan',
     assessments: 'Mga aralin',
     about: 'Tungkol sa amin',
-    access: 'Access',
-    pricing: 'Presyo',
     faq: 'FAQ',
     testimonials: 'Mga patotoo',
     privacy: 'Pribasiya',
