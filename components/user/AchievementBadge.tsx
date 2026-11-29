@@ -24,25 +24,29 @@ function earnedDate(value?: string | null) {
   return date.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
 }
 
-const MEDALLIONS = [
+type Medallion = { from: string; to: string };
+
+const DEFAULT_MEDALLION: Medallion = { from: '#c297ff', to: '#f778ba' };
+
+const MEDALLIONS: readonly Medallion[] = [
   { from: '#c297ff', to: '#f778ba' },
   { from: '#58a6ff', to: '#3fb950' },
   { from: '#e3b341', to: '#f85149' },
   { from: '#79c0ff', to: '#a371f7' },
-] as const;
+];
 
-const PRESET_MEDALLIONS: Record<Exclude<BadgePreset, 'star'>, (typeof MEDALLIONS)[number]> = {
+const PRESET_MEDALLIONS: Record<Exclude<BadgePreset, 'star'>, Medallion> = {
   'sleep-bed': { from: '#58a6ff', to: '#a371f7' },
   'body-arm': { from: '#3fb950', to: '#d4a72c' },
 };
 
-function medallionFor(title: string, preset: BadgePreset) {
+function medallionFor(title: string, preset: BadgePreset): Medallion {
   if (preset !== 'star') return PRESET_MEDALLIONS[preset];
   const index = [...title].reduce((total, character) => total + character.charCodeAt(0), 0);
-  return MEDALLIONS[index % MEDALLIONS.length] ?? MEDALLIONS[0];
+  return MEDALLIONS[index % MEDALLIONS.length] ?? DEFAULT_MEDALLION;
 }
 
-function medallionFill(medallion: (typeof MEDALLIONS)[number]) {
+function medallionFill(medallion: Medallion) {
   return `linear-gradient(135deg, ${medallion.from} 0%, ${medallion.to} 100%)`;
 }
 
